@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bash syntax check
+        run: |
+          bash -n collector/ceph-osd-perf-zabbix
+          bash -n collector/install.sh
+
+      - name: ShellCheck
+        uses: ludeeus/action-shellcheck@master
+        with:
+          ignore_paths: vendor
+
+      - name: Validate Grafana JSON
+        run: python3 -c "import json; json.load(open('grafana/ceph-cluster-overview.json'))"
+
+      - name: Validate Zabbix YAML parses
+        run: |
+          pip install pyyaml
+          python3 -c "
+          import yaml, glob
+          for f in glob.glob('zabbix/*.yaml'):
+              with open(f) as fh:
+                  yaml.safe_load(fh)
+              print('OK', f)
+          "
