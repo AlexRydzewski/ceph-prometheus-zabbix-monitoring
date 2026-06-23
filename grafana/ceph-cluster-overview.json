@@ -43,7 +43,7 @@
       }
     ]
   },
-  "description": "Ceph cluster performance overview sourced from Zabbix (Prometheus mgr endpoint + local OSD perf-dump sender). Covers cluster health, OSD up/in, MON quorum, capacity & PG-state breakdown, OSD apply/commit latency, pool bandwidth/IOPS, cache-tier activity (promote/flush/evict/latency, OSD-local), and per-pool capacity. Use the Hostgroup/Host/Pool/Cache Pool/Base Pool variables to scope views.",
+  "description": "Ceph cluster operations dashboard fed by Zabbix: mgr Prometheus scrape for cluster, pool, and OSD metrics, plus per-OSD cache-tier sender data. Covers health, quorum, capacity, PG states, pool I/O, OSD latency, and cache-tier promote/flush/evict. After import, set Hostgroup and Ceph host.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -59,7 +59,7 @@
       },
       "id": 2,
       "panels": [],
-      "title": "Ceph - Cluster Overview",
+      "title": "Cluster health & capacity",
       "type": "row"
     },
     {
@@ -1102,7 +1102,7 @@
       },
       "gridPos": {
         "h": 2,
-        "w": 2,
+        "w": 3,
         "x": 6,
         "y": 1
       },
@@ -1209,6 +1209,7 @@
           "id": "reduce",
           "options": {
             "includeTimeField": false,
+            "labelsToFields": true,
             "mode": "seriesToRows",
             "reducers": [
               "last"
@@ -1225,6 +1226,13 @@
                   "options": {
                     "value": "0"
                   }
+                },
+                "fieldName": "Last"
+              },
+              {
+                "config": {
+                  "id": "isNull",
+                  "options": {}
                 },
                 "fieldName": "Last"
               }
@@ -1524,7 +1532,26 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Active + Clean"
+              "options": "Active"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#37872D",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Clean"
             },
             "properties": [
               {
@@ -1676,7 +1703,45 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Other PG States"
+              "options": "Stale"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8E8E8E",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Laggy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FF9830",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Remapped"
             },
             "properties": [
               {
@@ -2579,7 +2644,7 @@
                 ]
               },
               "params": [
-                "_stale"
+                "Stale"
               ],
               "text": "setAlias()"
             }
@@ -2677,7 +2742,7 @@
                 ]
               },
               "params": [
-                "_laggy"
+                "Laggy"
               ],
               "text": "setAlias()"
             }
@@ -2711,59 +2776,6 @@
           },
           "queryType": "0",
           "refId": "laggy",
-          "resultFormat": "time_series",
-          "schema": 12,
-          "table": {
-            "skipEmptyValues": false
-          },
-          "tags": {
-            "filter": ""
-          },
-          "textFilter": "",
-          "trigger": {
-            "filter": ""
-          }
-        },
-        {
-          "application": {
-            "filter": ""
-          },
-          "countTriggersBy": "",
-          "datasource": {
-            "type": "alexanderzobnin-zabbix-datasource",
-            "uid": "${DS_ZABBIX}"
-          },
-          "evaltype": "0",
-          "functions": [],
-          "group": {
-            "filter": ""
-          },
-          "hide": false,
-          "host": {
-            "filter": ""
-          },
-          "item": {
-            "filter": ""
-          },
-          "itemTag": {
-            "filter": ""
-          },
-          "macro": {
-            "filter": ""
-          },
-          "options": {
-            "count": false,
-            "disableDataAlignment": false,
-            "showDisabledItems": false,
-            "skipEmptyValues": false,
-            "useTrends": "default",
-            "useZabbixValueMapping": false
-          },
-          "proxy": {
-            "filter": ""
-          },
-          "queryType": "0",
-          "refId": "A",
           "resultFormat": "time_series",
           "schema": 12,
           "table": {
@@ -6945,7 +6957,7 @@
           "type": "alexanderzobnin-zabbix-datasource",
           "uid": "${DS_ZABBIX}"
         },
-        "label": "Host",
+        "label": "Ceph host",
         "name": "ceph_host",
         "query": "$hostgroup.*",
         "refresh": 1,
@@ -6997,9 +7009,9 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "Ceph by Zabbix - Cluster overview",
+  "title": "Ceph Cluster Overview",
   "uid": "ceph-zbx-perf-overview-v25",
-  "version": 15,
+  "version": 20,
   "__inputs": [
     {
       "name": "DS_ZABBIX",

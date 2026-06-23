@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for contributing to ceph-zabbix-monitoring.
+Thank you for contributing to ceph-prometheus-zabbix-monitoring.
 
 ## How to contribute
 

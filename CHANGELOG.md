@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+
+- Repository renamed from `ceph-zabbix-monitoring` to `ceph-prometheus-zabbix-monitoring`.
+- Grafana dashboard renamed to **Ceph Cluster Overview** (v20): wider Slow Ops panel, PG state color fixes, removed stray empty query, updated descriptions.
+
+### Removed
+
+- At-a-glance Grafana dashboard and `grafana/build-at-a-glance-dashboard.py` generator.
+
 ## [2.0.1] - 2025-06-22
 
 ### Added
@@ -24,4 +35,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Cache-tier collector complements Prometheus-endpoint templates for Squid (19.x) and Tentacle (20.x).
 
-[2.0.1]: https://github.com/your-org/ceph-zabbix-monitoring/releases/tag/v2.0.1
+[2.0.1]: https://github.com/your-org/ceph-prometheus-zabbix-monitoring/releases/tag/v2.0.1

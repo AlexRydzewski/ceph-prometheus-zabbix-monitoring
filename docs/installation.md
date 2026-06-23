@@ -67,8 +67,8 @@ Link the Squid or Tentacle template to this host.
 On **every node that runs Ceph OSDs** (and should report cache-tier metrics):
 
 ```bash
-git clone https://github.com/your-org/ceph-zabbix-monitoring.git
-cd ceph-zabbix-monitoring
+git clone https://github.com/your-org/ceph-prometheus-zabbix-monitoring.git
+cd ceph-prometheus-zabbix-monitoring
 sudo collector/install.sh
 ```
 

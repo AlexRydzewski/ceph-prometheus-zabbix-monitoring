@@ -50,3 +50,52 @@ Not a direct perf-dump field. Derive in Grafana (e.g. `tier_dirty` vs pool objec
 ## 6. Raw branch recovery/throttle counters
 
 `recovery_ops`, `recovery_bytes`, and `throttle.fail` are stored as cumulative values. Rates require calculated items or an extra preprocessing hop.
+
+---
+
+## 7. Grafana Stat panel cannot hide or shrink individual zero/null tiles
+
+This one isn't a Ceph/Zabbix data gap — it's a genuine, documented gap in
+Grafana's **Stat** panel itself, not a deliberate design constraint we're
+working around. Worth tracking separately from the rest of this list, since
+it could be revisited for free if Grafana ever closes it.
+
+What we wanted: in the Flags strip (`nobackfill`, `noout`, `noscrub`, etc.),
+make tiles that are `0`/null render small and muted, or disappear entirely,
+while active (`1`) flags stay normal-sized and prominent.
+
+What's actually possible today:
+
+- **Per-tile font size: not supported, at any layer.** Stat panel text size
+  is auto-calculated from tile width/height only — there is no field
+  override, value mapping, or panel option that sets font size per value
+  or per field. This is a known, still-open Grafana issue
+  (`grafana/grafana#23305`, filed 2020) and confirmed by multiple Grafana
+  community threads — not something we're missing in configuration.
+- **Per-tile visibility (hiding a tile when its value is filtered out):
+  not supported either.** We tried query-level functions
+  (`removeBelowValue` + `skipEmptyValues`), and a full Grafana transform
+  chain (Reduce → Series to rows → Filter by value, with per-field
+  conditions). Both approaches successfully removed the underlying *data*
+  for a zero-valued flag, but the Stat panel still rendered an empty
+  placeholder tile (`-`) for it regardless. The tile is tied to the
+  field/series existing at all, not to whether it currently has a value —
+  filtering values doesn't remove the tile.
+- **What does work:** per-value *color* via Value mappings (grey for
+  0/null, vivid for 1) — color is the one truly per-value lever Stat
+  exposes via mappings/thresholds. Background color mode reads slightly
+  stronger than text-color mode for this kind of "fade out the
+  unimportant ones" effect.
+
+**Decision:** stay on Stat panel for now, rely on color contrast only
+(no font-size or hide-when-zero behavior). If a true "only show active
+flags" or "shrink the zero ones" requirement becomes important enough to
+prioritize, the fix is switching this panel to **Table** or **Bar gauge**
+instead of Stat — both genuinely drop filtered-out rows rather than
+leaving an empty placeholder, since they render rows as actual elements
+rather than one-tile-per-field-always.
+
+**Worth revisiting if/when Grafana ships:** a per-field font-size override
+for Stat (tracked upstream in `grafana/grafana#23305`), or a "hide field if
+no value" panel option. Neither exists as of the Grafana version in
+current use (12.1.1) at the time of writing.
