@@ -1450,7 +1450,7 @@
             "inspect": false
           },
           "mappings": [],
-          "noValue": "No active health checks",
+          "noValue": "No health alerts",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1569,7 +1569,7 @@
           }
         }
       ],
-      "title": "Active health checks",
+      "title": "Health alerts",
       "transformations": [
         {
           "id": "reduce",

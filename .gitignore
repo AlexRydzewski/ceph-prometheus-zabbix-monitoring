@@ -11,3 +11,6 @@
 # Python
 __pycache__/
 *.pyc
+
+# Raw dashboard captures (may contain site names); demo PNG is generated.
+screenshots/source/

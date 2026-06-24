@@ -1,11 +1,21 @@
 # Screenshots
 
-Add dashboard and Zabbix UI screenshots here for documentation and releases.
+Demo and documentation captures for the Grafana dashboard and Zabbix UI.
 
-Suggested captures:
+## Grafana — cluster overview (demo)
 
-- `grafana-cluster-overview.png` — cluster health row
+![Ceph cluster overview demo](ceph-cluster-overview-demo.png)
+
+**File:** `ceph-cluster-overview-demo.png` — your capture from `screenshots/source/overview-full.png`, saved as PNG (no edits).
+
+**Regenerate** (source is gitignored):
+
+```bash
+# screenshots/source/overview-full.png
+python3 screenshots/build_demo_overview.py
+```
+
+## Optional captures
+
 - `grafana-cache-tier.png` — cache-tier rates and latencies
 - `zabbix-latest-data-cache-tier.png` — Latest data filtered by tag `component:cache-tier`
-
-These files are optional; the README links here once you add them.

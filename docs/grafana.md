@@ -12,6 +12,8 @@ The export uses `${DS_ZABBIX}` instead of a site-specific UID so it imports clea
 |------|-------|---------|
 | `grafana/ceph-cluster-overview.json` | Ceph by Zabbix + Prometheus + Sender | Full dashboard: pools, IOPS, latency, cache-tier rows, PG pie |
 
+Preview (anonymized demo capture): [screenshots/ceph-cluster-overview-demo.png](../screenshots/ceph-cluster-overview-demo.png).
+
 Built-in **Zabbix template dashboards** (simpler performance views, no PG pie math): see [zabbix-dashboards.md](zabbix-dashboards.md).
 
 ---

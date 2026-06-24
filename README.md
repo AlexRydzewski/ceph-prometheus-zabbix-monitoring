@@ -126,8 +126,8 @@ collector/          ceph-osd-perf-zabbix + install.sh
 deploy/systemd/     systemd units and timers
 zabbix/             Zabbix 7.4 template exports
 grafana/            Ceph by Zabbix + Prometheus + Sender dashboard
+screenshots/        Demo dashboard capture (see ceph-cluster-overview-demo.png)
 docs/               Installation, architecture, alerting, limitations
-screenshots/        Dashboard screenshots (add your own)
 ```
 
 ---
