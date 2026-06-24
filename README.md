@@ -63,7 +63,7 @@ This repo adds:
 | **`ceph-osd-perf-zabbix`** | Bash collector on **OSD nodes** — reads admin sockets, sends via `zabbix_sender` (no sudo UserParameters) |
 | **Cache-tier Zabbix template** | LLD + trapper items for per-OSD cache metrics |
 | **Prometheus templates** | Squid (19.x) and Tentacle (20.x) — cluster, pool, PG, OSD latency from mgr `/metrics` |
-| **Grafana dashboard** | Cluster overview |
+| **Grafana dashboard** | Ceph by Zabbix + Prometheus + Sender |
 
 Prometheus templates run on the **central Zabbix host** (via HAProxy). The cache-tier collector runs **locally on each OSD node** — the only part that still needs on-node Ceph access, and only for metrics Prometheus cannot provide.
 
@@ -113,7 +113,7 @@ Import [zabbix/template_ceph_cache_tier_sender.yaml](zabbix/template_ceph_cache_
 
 ### 3. Grafana
 
-Import [grafana/ceph-cluster-overview.json](grafana/ceph-cluster-overview.json) and select datasource `DS_ZABBIX`. See [docs/grafana.md](docs/grafana.md).
+Import [grafana/ceph-cluster-overview.json](grafana/ceph-cluster-overview.json) and select datasource `DS_ZABBIX`. Built-in **Zabbix template dashboards** (health, pool/OSD, cache tier) ship in the YAML templates — see [docs/zabbix-dashboards.md](docs/zabbix-dashboards.md). See [docs/grafana.md](docs/grafana.md).
 
 Full guide: [docs/installation.md](docs/installation.md)
 
@@ -125,7 +125,7 @@ Full guide: [docs/installation.md](docs/installation.md)
 collector/          ceph-osd-perf-zabbix + install.sh
 deploy/systemd/     systemd units and timers
 zabbix/             Zabbix 7.4 template exports
-grafana/            Cluster overview dashboard
+grafana/            Ceph by Zabbix + Prometheus + Sender dashboard
 docs/               Installation, architecture, alerting, limitations
 screenshots/        Dashboard screenshots (add your own)
 ```

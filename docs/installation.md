@@ -123,13 +123,24 @@ For each OSD node:
 3. **Dashboards → Import → Upload** `grafana/ceph-cluster-overview.json`
 4. Select your Zabbix datasource when prompted (`DS_ZABBIX`).
 
-Set dashboard variables (hostgroup, host, pool, cache pool) to match your environment.
+Set dashboard variables (hostgroup, host) to match your environment.
 
 See [grafana.md](grafana.md) for panel and variable details.
 
 ---
 
-## 6. Verify end-to-end
+## 6. Zabbix template dashboards
+
+Re-import the Prometheus and cache-tier YAML templates to install built-in dashboards:
+
+- **Ceph — Cluster health**, **Pool performance**, **OSD performance** (on the mgr scrape host)
+- **Ceph — Cache tier** (on OSD hosts with the sender template)
+
+Open via **Monitoring → Hosts → \<host\> → Dashboards**. See [zabbix-dashboards.md](zabbix-dashboards.md).
+
+---
+
+## 7. Verify end-to-end
 
 | Check | Expected |
 |-------|----------|
@@ -138,6 +149,7 @@ See [grafana.md](grafana.md) for panel and variable details.
 | Latest data: `ceph.cache.local.promote.count[N]` | Numeric values updating |
 | Prometheus template host | `ceph19.prometheus.metrics` or `ceph20.prometheus.metrics` updating |
 | Grafana cache-tier row | Non-zero promote/flush rates on active cache OSDs |
+| Zabbix host dashboards | Pool/OSD graph prototypes populate after LLD |
 
 ---
 

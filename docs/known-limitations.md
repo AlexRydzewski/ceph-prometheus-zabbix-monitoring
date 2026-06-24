@@ -31,7 +31,13 @@ Reproducing MiB/s would require parsing `ceph osd pool stats` or a second export
 
 ## 3. PG-state donut cannot replicate Ceph's compound-state grouping
 
-Grafana pie charts compute percentages from panel series only. Ceph PGs use compound states (`active+clean+scrubbing`, etc.). Our simplified independent counters may double-count or under-count versus Ceph's own grouping. **Decision: keep simplified approximation; stat panels and triggers remain accurate for alerting.**
+Grafana pie charts compute percentages from **visible panel series only**. Ceph PGs use compound states (`active+clean+scrubbing`, etc.) while Zabbix exposes **overlapping per-flag counters** (`ceph_pg_active`, `ceph_pg_clean`, …) that are not mutually exclusive.
+
+The overview dashboard (`grafana/ceph-cluster-overview.json`, panel 12) approximates exclusive buckets via subtractive transforms (e.g. light scrub = Scrubbing − Deep, degraded-only = Degraded − Recovering) anchored on **PG total**, then hides zero/null slices with `filterByValue` so empty states do not appear in the chart. Slice names follow ceph pg stat style (`active+clean`, `active+remapped+backfill_wait`, …) but will not match CLI output bit-for-bit.
+
+**Decision:** keep this approximation for at-a-glance ops visibility; use `ceph pg stat` / `ceph pg dump` for authoritative grouping. Stat panels and Zabbix triggers on individual flags remain accurate for alerting.
+
+References: [Ceph PG states](https://docs.ceph.com/en/latest/rados/operations/pg-states/), `grafana/pg_states_panel.py`, `test/grafana/pg-states-pie-test.json`.
 
 ---
 

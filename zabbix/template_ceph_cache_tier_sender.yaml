@@ -227,6 +227,41 @@ zabbix_export:
                   value: '{#HOSTNAME}'
                 - tag: osd
                   value: '{#CEPH_DAEMON}'
+          graph_prototypes:
+            - uuid: 33977ee1a9ab49beb4e9eef24ba5b803
+              name: 'OSD {#CEPH_DAEMON}: Cache tier ops/s'
+              graph_items:
+                - color: 1A7C11
+                  item:
+                    host: 'Template App Ceph Cache Tier per OSD by sender'
+                    key: 'ceph.cache.local.promote.count[{#OSD_ID}]'
+                - color: F63100
+                  item:
+                    host: 'Template App Ceph Cache Tier per OSD by sender'
+                    key: 'ceph.cache.local.flush.count[{#OSD_ID}]'
+                  sortorder: '1'
+                - color: 2774A4
+                  item:
+                    host: 'Template App Ceph Cache Tier per OSD by sender'
+                    key: 'ceph.cache.local.evict.count[{#OSD_ID}]'
+                  sortorder: '2'
+            - uuid: b4f91b5dc7774d4bb2aa9395e2044e73
+              name: 'OSD {#CEPH_DAEMON}: Cache tier latency'
+              graph_items:
+                - color: 1A7C11
+                  item:
+                    host: 'Template App Ceph Cache Tier per OSD by sender'
+                    key: 'ceph.cache.local.read.latency[{#OSD_ID}]'
+                - color: F63100
+                  item:
+                    host: 'Template App Ceph Cache Tier per OSD by sender'
+                    key: 'ceph.cache.local.promote.latency[{#OSD_ID}]'
+                  sortorder: '1'
+                - color: 2774A4
+                  item:
+                    host: 'Template App Ceph Cache Tier per OSD by sender'
+                    key: 'ceph.cache.local.flush.latency[{#OSD_ID}]'
+                  sortorder: '2'
           master_item:
             key: ceph.cache.local.discovery
           preprocessing:
@@ -446,7 +481,7 @@ zabbix_export:
                 - tag: osd
                   value: '{#CEPH_DAEMON}'
           trigger_prototypes:
-            - uuid: c3d4e5f6478990a1b2c3d4e5f678901
+            - uuid: c78a296de8fc4c4d8d1a8b4d76fb4571
               expression: 'nodata(/Template App Ceph Cache Tier per OSD by sender/ceph.osd.local.perf[{#OSD_ID}],{$CEPH.CACHE.RAW.NODATA})=1'
               name: 'OSD {#CEPH_DAEMON}: no raw perf dump data'
               priority: WARNING
@@ -465,6 +500,44 @@ zabbix_export:
             - type: DISCARD_UNCHANGED_HEARTBEAT
               parameters:
                 - 10m
+      dashboards:
+        - uuid: 0e4e990dc91f4c7380b4e499b0f6a402
+          name: Ceph — Cache tier
+          pages:
+          - name: Cache tier
+            widgets:
+            - type: graphprototype
+              y: '0'
+              width: '72'
+              height: '10'
+              fields:
+              - type: INTEGER
+                name: columns
+                value: '2'
+              - type: GRAPH_PROTOTYPE
+                name: graphid.0
+                value:
+                  host: Template App Ceph Cache Tier per OSD by sender
+                  name: 'OSD {#CEPH_DAEMON}: Cache tier ops/s'
+              - type: STRING
+                name: reference
+                value: CEC01
+            - type: graphprototype
+              y: '10'
+              width: '72'
+              height: '10'
+              fields:
+              - type: INTEGER
+                name: columns
+                value: '2'
+              - type: GRAPH_PROTOTYPE
+                name: graphid.0
+                value:
+                  host: Template App Ceph Cache Tier per OSD by sender
+                  name: 'OSD {#CEPH_DAEMON}: Cache tier latency'
+              - type: STRING
+                name: reference
+                value: CEC02
       macros:
         - macro: '{$CEPH.CACHE.DISCOVERY.NODATA}'
           value: 15m
@@ -477,12 +550,12 @@ zabbix_export:
           value: storage
         - tag: target
           value: ceph-cache-tier
-      triggers:
-        - uuid: a1b2c3d4e5f6478990a1b2c3d4e5f678
-          expression: 'nodata(/Template App Ceph Cache Tier per OSD by sender/ceph.cache.local.discovery,{$CEPH.CACHE.DISCOVERY.NODATA})=1'
-          name: 'Ceph cache-tier: no OSD discovery data'
-          priority: WARNING
-          description: 'ceph-osd-perf-zabbix --discovery has not sent data recently. Check systemd timers and zabbix_sender connectivity.'
-          tags:
-            - tag: component
-              value: discovery
+  triggers:
+    - uuid: 70ac150b478c455f8f55521d9e062475
+      expression: 'nodata(/Template App Ceph Cache Tier per OSD by sender/ceph.cache.local.discovery,{$CEPH.CACHE.DISCOVERY.NODATA})=1'
+      name: 'Ceph cache-tier: no OSD discovery data'
+      priority: WARNING
+      description: 'ceph-osd-perf-zabbix --discovery has not sent data recently. Check systemd timers and zabbix_sender connectivity.'
+      tags:
+        - tag: component
+          value: discovery

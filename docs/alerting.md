@@ -50,6 +50,7 @@ These are not included by default because thresholds vary widely by pool size an
 Both templates include triggers for:
 
 - Cluster health WARN/ERR
+- **Per-check `ceph_health_detail` items** (LLD from Prometheus scrape; fires when value `=1`)
 - OSD down / out
 - MON quorum loss
 - Degraded / misplaced / unfound objects

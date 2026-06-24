@@ -14,6 +14,12 @@ zabbix_export:
       description: |
         Ceph monitoring via Ceph mgr Prometheus endpoint. Uses one HTTP agent master item and dependent items/LLD. Built for Ceph 20.2.x Prometheus metrics.
         Updated: item keys now use ceph20.* prefix to match Ceph 20/Tentacle and avoid collisions with Squid ceph19.* templates.
+
+        References:
+        - PG state flags: https://docs.ceph.com/en/latest/rados/operations/pg-states/
+        - mgr Prometheus: https://docs.ceph.com/en/latest/mgr/prometheus/
+        - Grafana: grafana/ceph-cluster-overview.json
+        - Zabbix dashboards: docs/zabbix-dashboards.md (health, pool/OSD performance)
       groups:
         - name: Templates/Applications
         - name: Templates/Cluster/Ceph
@@ -195,7 +201,7 @@ zabbix_export:
             - tag: component
               value: health
           triggers:
-            - uuid: d1b6f5e4c7a8590223c4d5e6f7043
+            - uuid: 66e3c991cc2d421b8f9989dc317f6c68
               expression: 'last(/Template App Ceph Tentacle by Prometheus endpoint/ceph20.objects.misplaced)>0'
               name: 'Ceph has misplaced objects'
               priority: WARNING
@@ -510,7 +516,7 @@ zabbix_export:
             - tag: component
               value: raw
           triggers:
-            - uuid: e2c7a6f5d8b9601334d5e6f70814
+            - uuid: 6a45133da7034454b72385afd84c42b9
               expression: 'nodata(/Template App Ceph Tentacle by Prometheus endpoint/ceph20.prometheus.metrics.1m,5m)=1'
               name: 'Ceph Prometheus 1m master has no data'
               priority: HIGH
@@ -534,7 +540,7 @@ zabbix_export:
             - tag: component
               value: raw
           triggers:
-            - uuid: f3d8b7a6e9c0712445e6f80925
+            - uuid: 159da26e13b6465ba66f1e7c0799dc23
               expression: 'nodata(/Template App Ceph Tentacle by Prometheus endpoint/ceph20.prometheus.metrics.3m,10m)=1'
               name: 'Ceph Prometheus 3m master has no data'
               priority: HIGH
@@ -984,6 +990,26 @@ zabbix_export:
                   value: osd
                 - tag: osd
                   value: '{#CEPH_DAEMON}'
+          graph_prototypes:
+            - uuid: 88a67fcbc51e4ac9a74432f33f8153e5
+              name: 'OSD {#CEPH_DAEMON}: Apply and commit latency'
+              graph_items:
+                - color: 1A7C11
+                  item:
+                    host: 'Template App Ceph Tentacle by Prometheus endpoint'
+                    key: 'ceph20.osd.apply_latency_ms[{#CEPH_DAEMON}]'
+                - color: F63100
+                  item:
+                    host: 'Template App Ceph Tentacle by Prometheus endpoint'
+                    key: 'ceph20.osd.commit_latency_ms[{#CEPH_DAEMON}]'
+                  sortorder: '1'
+            - uuid: 91dd12dbe52b480a8b0e4b1199992a33
+              name: 'OSD {#CEPH_DAEMON}: Slow ops'
+              graph_items:
+                - color: 1A7C11
+                  item:
+                    host: 'Template App Ceph Tentacle by Prometheus endpoint'
+                    key: 'ceph20.daemon.slow_ops[{#CEPH_DAEMON}]'
           master_item:
             key: ceph20.prometheus.metrics.1m
           preprocessing:
@@ -2237,6 +2263,38 @@ zabbix_export:
                   value: pool
                 - tag: pool
                   value: '{#POOL_NAME}'
+          graph_prototypes:
+            - uuid: 424273620d9844ecb542028f58b33686
+              name: 'Pool {#POOL_NAME}: Bandwidth'
+              graph_items:
+                - color: 1A7C11
+                  item:
+                    host: 'Template App Ceph Tentacle by Prometheus endpoint'
+                    key: 'ceph20.pool.rd.bytes.rate[{#POOL_ID}]'
+                - color: F63100
+                  item:
+                    host: 'Template App Ceph Tentacle by Prometheus endpoint'
+                    key: 'ceph20.pool.wr.bytes.rate[{#POOL_ID}]'
+                  sortorder: '1'
+            - uuid: f074e3ae0a5440309d2f76b28c71abf7
+              name: 'Pool {#POOL_NAME}: IOPS'
+              graph_items:
+                - color: 1A7C11
+                  item:
+                    host: 'Template App Ceph Tentacle by Prometheus endpoint'
+                    key: 'ceph20.pool.rd.ops.rate[{#POOL_ID}]'
+                - color: F63100
+                  item:
+                    host: 'Template App Ceph Tentacle by Prometheus endpoint'
+                    key: 'ceph20.pool.wr.ops.rate[{#POOL_ID}]'
+                  sortorder: '1'
+            - uuid: 86343099faac46cb893731b92384f6a0
+              name: 'Pool {#POOL_NAME}: Percent used'
+              graph_items:
+                - color: 1A7C11
+                  item:
+                    host: 'Template App Ceph Tentacle by Prometheus endpoint'
+                    key: 'ceph20.pool.percent.used[{#POOL_ID}]'
           master_item:
             key: ceph20.prometheus.metrics.3m
           preprocessing:
@@ -2333,6 +2391,336 @@ zabbix_export:
           value: storage
         - tag: target
           value: ceph
+      dashboards:
+        - uuid: e69f488f2dbb4a58a61f1b430fea0f3d
+          name: Ceph — Cluster health
+          pages:
+          - name: Overview
+            widgets:
+            - type: item
+              name: Health
+              x: '0'
+              y: '0'
+              width: '12'
+              height: '3'
+              fields:
+              - type: ITEM
+                name: itemid.0
+                value:
+                  host: Template App Ceph Tentacle by Prometheus endpoint
+                  key: ceph20.health.status
+              - type: INTEGER
+                name: show.0
+                value: '1'
+              - type: INTEGER
+                name: show.1
+                value: '2'
+              - type: STRING
+                name: reference
+                value: CEH01
+            - type: item
+              name: Slow ops
+              x: '12'
+              y: '0'
+              width: '12'
+              height: '3'
+              fields:
+              - type: ITEM
+                name: itemid.0
+                value:
+                  host: Template App Ceph Tentacle by Prometheus endpoint
+                  key: ceph20.healthcheck.slow_ops
+              - type: INTEGER
+                name: show.0
+                value: '1'
+              - type: INTEGER
+                name: show.1
+                value: '2'
+              - type: STRING
+                name: reference
+                value: CEH02
+            - type: item
+              name: Objects degraded
+              x: '24'
+              y: '0'
+              width: '12'
+              height: '3'
+              fields:
+              - type: ITEM
+                name: itemid.0
+                value:
+                  host: Template App Ceph Tentacle by Prometheus endpoint
+                  key: ceph20.objects.degraded
+              - type: INTEGER
+                name: show.0
+                value: '1'
+              - type: INTEGER
+                name: show.1
+                value: '2'
+              - type: STRING
+                name: reference
+                value: CEH03
+            - type: item
+              name: Objects misplaced
+              x: '36'
+              y: '0'
+              width: '12'
+              height: '3'
+              fields:
+              - type: ITEM
+                name: itemid.0
+                value:
+                  host: Template App Ceph Tentacle by Prometheus endpoint
+                  key: ceph20.objects.misplaced
+              - type: INTEGER
+                name: show.0
+                value: '1'
+              - type: INTEGER
+                name: show.1
+                value: '2'
+              - type: STRING
+                name: reference
+                value: CEH04
+            - type: item
+              name: Objects unfound
+              x: '48'
+              y: '0'
+              width: '12'
+              height: '3'
+              fields:
+              - type: ITEM
+                name: itemid.0
+                value:
+                  host: Template App Ceph Tentacle by Prometheus endpoint
+                  key: ceph20.objects.unfound
+              - type: INTEGER
+                name: show.0
+                value: '1'
+              - type: INTEGER
+                name: show.1
+                value: '2'
+              - type: STRING
+                name: reference
+                value: CEH05
+            - type: item
+              name: Cluster used
+              x: '0'
+              y: '3'
+              width: '18'
+              height: '3'
+              fields:
+              - type: ITEM
+                name: itemid.0
+                value:
+                  host: Template App Ceph Tentacle by Prometheus endpoint
+                  key: ceph20.cluster.used_bytes
+              - type: INTEGER
+                name: show.0
+                value: '1'
+              - type: INTEGER
+                name: show.1
+                value: '2'
+              - type: STRING
+                name: reference
+                value: CEH06
+            - type: item
+              name: Cluster total
+              x: '18'
+              y: '3'
+              width: '18'
+              height: '3'
+              fields:
+              - type: ITEM
+                name: itemid.0
+                value:
+                  host: Template App Ceph Tentacle by Prometheus endpoint
+                  key: ceph20.cluster.total_bytes
+              - type: INTEGER
+                name: show.0
+                value: '1'
+              - type: INTEGER
+                name: show.1
+                value: '2'
+              - type: STRING
+                name: reference
+                value: CEH07
+            - type: graph
+              name: 'Ceph: Cluster capacity'
+              x: '36'
+              y: '3'
+              width: '36'
+              height: '5'
+              fields:
+              - type: GRAPH
+                name: graphid.0
+                value:
+                  host: Template App Ceph Tentacle by Prometheus endpoint
+                  name: 'Ceph: Cluster capacity'
+              - type: STRING
+                name: reference
+                value: CEH08
+            - type: honeycomb
+              name: MON quorum
+              x: '0'
+              y: '8'
+              width: '24'
+              height: '6'
+              fields:
+              - type: STRING
+                name: items.0
+                value: 'MON *: In quorum'
+              - type: STRING
+                name: primary_label
+                value: '{{ITEM.NAME}.regsub(".*: (.*)", \1)}'
+              - type: STRING
+                name: reference
+                value: CEH09
+              - type: STRING
+                name: thresholds.0.threshold
+                value: '0'
+              - type: STRING
+                name: thresholds.0.color
+                value: FF465C
+              - type: STRING
+                name: thresholds.1.threshold
+                value: '1'
+              - type: STRING
+                name: thresholds.1.color
+                value: 80FF00
+            - type: honeycomb
+              name: OSD up
+              x: '24'
+              y: '8'
+              width: '24'
+              height: '6'
+              fields:
+              - type: STRING
+                name: items.0
+                value: 'OSD *: Up'
+              - type: STRING
+                name: primary_label
+                value: '{{ITEM.NAME}.regsub(".*: (.*)", \1)}'
+              - type: STRING
+                name: reference
+                value: CEH10
+              - type: STRING
+                name: thresholds.0.threshold
+                value: '0'
+              - type: STRING
+                name: thresholds.0.color
+                value: FF465C
+              - type: STRING
+                name: thresholds.1.threshold
+                value: '1'
+              - type: STRING
+                name: thresholds.1.color
+                value: 80FF00
+            - type: honeycomb
+              name: MGR status
+              x: '48'
+              y: '8'
+              width: '24'
+              height: '6'
+              fields:
+              - type: STRING
+                name: items.0
+                value: 'MGR *: Status'
+              - type: STRING
+                name: primary_label
+                value: '{{ITEM.NAME}.regsub(".*: (.*)", \1)}'
+              - type: STRING
+                name: reference
+                value: CEH11
+        - uuid: fa14c76b0b46451ba2a31b66223f331e
+          name: Ceph — Pool performance
+          pages:
+          - name: Pools
+            widgets:
+            - type: graphprototype
+              y: '0'
+              width: '72'
+              height: '10'
+              fields:
+              - type: INTEGER
+                name: columns
+                value: '2'
+              - type: GRAPH_PROTOTYPE
+                name: graphid.0
+                value:
+                  host: Template App Ceph Tentacle by Prometheus endpoint
+                  name: 'Pool {#POOL_NAME}: Bandwidth'
+              - type: STRING
+                name: reference
+                value: CEP01
+            - type: graphprototype
+              y: '10'
+              width: '72'
+              height: '10'
+              fields:
+              - type: INTEGER
+                name: columns
+                value: '2'
+              - type: GRAPH_PROTOTYPE
+                name: graphid.0
+                value:
+                  host: Template App Ceph Tentacle by Prometheus endpoint
+                  name: 'Pool {#POOL_NAME}: IOPS'
+              - type: STRING
+                name: reference
+                value: CEP02
+            - type: graphprototype
+              y: '20'
+              width: '72'
+              height: '8'
+              fields:
+              - type: INTEGER
+                name: columns
+                value: '2'
+              - type: GRAPH_PROTOTYPE
+                name: graphid.0
+                value:
+                  host: Template App Ceph Tentacle by Prometheus endpoint
+                  name: 'Pool {#POOL_NAME}: Percent used'
+              - type: STRING
+                name: reference
+                value: CEP03
+        - uuid: 79635698108b4e2a8596205588a92df1
+          name: Ceph — OSD performance
+          pages:
+          - name: OSDs
+            widgets:
+            - type: graphprototype
+              y: '0'
+              width: '72'
+              height: '12'
+              fields:
+              - type: INTEGER
+                name: columns
+                value: '3'
+              - type: GRAPH_PROTOTYPE
+                name: graphid.0
+                value:
+                  host: Template App Ceph Tentacle by Prometheus endpoint
+                  name: 'OSD {#CEPH_DAEMON}: Apply and commit latency'
+              - type: STRING
+                name: reference
+                value: CEO01
+            - type: graphprototype
+              y: '12'
+              width: '72'
+              height: '8'
+              fields:
+              - type: INTEGER
+                name: columns
+                value: '3'
+              - type: GRAPH_PROTOTYPE
+                name: graphid.0
+                value:
+                  host: Template App Ceph Tentacle by Prometheus endpoint
+                  name: 'OSD {#CEPH_DAEMON}: Slow ops'
+              - type: STRING
+                name: reference
+                value: CEO02
       macros:
         - macro: '{$CEPH.POOL.PUSED.WARN}'
           value: '80'
@@ -2364,8 +2752,21 @@ zabbix_export:
               newvalue: standby
             - value: '1'
               newvalue: active
-      triggers:
-        - uuid: ce2dda6eb30344679baa8c3fd9a74385
-          expression: 'last(/Template App Ceph Tentacle by Prometheus endpoint/ceph20.osd.flag[noscrub])=1 or last(/Template App Ceph Tentacle by Prometheus endpoint/ceph20.osd.flag[nodeep_scrub])=1'
-          name: 'Ceph scrub-related OSD flag is set'
-          priority: INFO
+  triggers:
+    - uuid: ce2dda6eb30344679baa8c3fd9a74385
+      expression: 'last(/Template App Ceph Tentacle by Prometheus endpoint/ceph20.osd.flag[noscrub])=1 or last(/Template App Ceph Tentacle by Prometheus endpoint/ceph20.osd.flag[nodeep_scrub])=1'
+      name: 'Ceph scrub-related OSD flag is set'
+      priority: INFO
+  graphs:
+    - uuid: ca0258aa114e445499213323c8e27a9c
+      name: 'Ceph: Cluster capacity'
+      graph_items:
+        - color: 5794F2
+          item:
+            host: 'Template App Ceph Tentacle by Prometheus endpoint'
+            key: ceph20.cluster.used_bytes
+        - sortorder: '1'
+          color: C4C9D0
+          item:
+            host: 'Template App Ceph Tentacle by Prometheus endpoint'
+            key: ceph20.cluster.total_bytes

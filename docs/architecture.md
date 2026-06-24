@@ -157,4 +157,6 @@ Install with `sudo collector/install.sh` (add `--enable-raw` for the optional ti
 | `zabbix/template_ceph_cache_tier_sender.yaml` | Cache-tier template |
 | `zabbix/template_ceph_squid_prometheus.yaml` | Squid Prometheus template |
 | `zabbix/template_ceph_tentacle_prometheus.yaml` | Tentacle Prometheus template |
+| `zabbix/apply_template_dashboards.py` | Graph prototypes + template dashboards (YAML helper) |
 | `grafana/ceph-cluster-overview.json` | Grafana dashboard |
+| `docs/zabbix-dashboards.md` | Built-in Zabbix template dashboards |

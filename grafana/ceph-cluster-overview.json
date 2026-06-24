@@ -43,7 +43,7 @@
       }
     ]
   },
-  "description": "Ceph cluster operations dashboard fed by Zabbix: mgr Prometheus scrape for cluster, pool, and OSD metrics, plus per-OSD cache-tier sender data. Covers health, quorum, capacity, PG states, pool I/O, OSD latency, and cache-tier promote/flush/evict. After import, set Hostgroup and Ceph host.",
+  "description": "Ceph cluster performance overview sourced from Zabbix (Prometheus mgr endpoint + local OSD perf-dump sender). Covers cluster health, OSD up/in, MON quorum, capacity & PG-state breakdown, OSD apply/commit latency, pool bandwidth/IOPS, cache-tier activity (promote/flush/evict/latency, OSD-local), and per-pool capacity. Use Hostgroup/Host variables to scope views.\n\nPG state pie: exclusive buckets from overlapping ceph_pg_* counters; zero/null slices hidden. See panel description and https://docs.ceph.com/en/latest/rados/operations/pg-states/",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -59,7 +59,7 @@
       },
       "id": 2,
       "panels": [],
-      "title": "Cluster health & capacity",
+      "title": "Ceph - Cluster Overview",
       "type": "row"
     },
     {
@@ -260,7 +260,7 @@
       "gridPos": {
         "h": 2,
         "w": 3,
-        "x": 3,
+        "x": 2,
         "y": 1
       },
       "id": 4,
@@ -278,7 +278,7 @@
           "values": false
         },
         "showPercentChange": false,
-        "textMode": "auto",
+        "textMode": "value",
         "wideLayout": true
       },
       "pluginVersion": "12.1.1",
@@ -748,7 +748,7 @@
       "gridPos": {
         "h": 2,
         "w": 3,
-        "x": 10,
+        "x": 7,
         "y": 1
       },
       "id": 6,
@@ -766,7 +766,7 @@
           "values": false
         },
         "showPercentChange": false,
-        "textMode": "auto",
+        "textMode": "value",
         "wideLayout": true
       },
       "pluginVersion": "12.1.1",
@@ -1083,6 +1083,7 @@
             "minWidth": 80
           },
           "mappings": [],
+          "noValue": "No slow ops",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1102,8 +1103,8 @@
       },
       "gridPos": {
         "h": 2,
-        "w": 3,
-        "x": 6,
+        "w": 2,
+        "x": 5,
         "y": 1
       },
       "id": 8,
@@ -1209,10 +1210,10 @@
           "id": "reduce",
           "options": {
             "includeTimeField": false,
-            "labelsToFields": true,
+            "labelsToFields": false,
             "mode": "seriesToRows",
             "reducers": [
-              "last"
+              "lastNotNull"
             ]
           }
         },
@@ -1227,14 +1228,14 @@
                     "value": "0"
                   }
                 },
-                "fieldName": "Last"
+                "fieldName": "Last *"
               },
               {
                 "config": {
                   "id": "isNull",
                   "options": {}
                 },
-                "fieldName": "Last"
+                "fieldName": "Last *"
               }
             ],
             "match": "any",
@@ -1263,6 +1264,7 @@
             "inspect": false
           },
           "mappings": [],
+          "noValue": "No flags set",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1289,7 +1291,7 @@
         ]
       },
       "gridPos": {
-        "h": 4,
+        "h": 2,
         "w": 3,
         "x": 13,
         "y": 4
@@ -1434,17 +1436,21 @@
         "type": "alexanderzobnin-zabbix-datasource",
         "uid": "${DS_ZABBIX}"
       },
-      "description": "If this panel is empty, change query type to Zabbix Problems in Grafana-Zabbix query editor and filter by the Ceph host.",
+      "description": "Active ceph_health_detail checks from mgr Prometheus scrape (1=active, 0=ok). Empty when all checks are 0.0.",
       "fieldConfig": {
         "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
           "custom": {
-            "align": "auto",
+            "align": "left",
             "cellOptions": {
               "type": "auto"
             },
             "inspect": false
           },
           "mappings": [],
+          "noValue": "No active health checks",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1453,8 +1459,8 @@
                 "value": 0
               },
               {
-                "color": "red",
-                "value": 80
+                "color": "yellow",
+                "value": 1
               }
             ]
           }
@@ -1462,12 +1468,12 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 5,
+        "h": 3,
         "w": 10,
         "x": 0,
         "y": 3
       },
-      "id": 11,
+      "id": 113,
       "options": {
         "cellHeight": "sm",
         "footer": {
@@ -1478,318 +1484,7 @@
           ],
           "show": false
         },
-        "showHeader": true
-      },
-      "pluginVersion": "12.1.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "alexanderzobnin-zabbix-datasource",
-            "uid": "${DS_ZABBIX}"
-          },
-          "group": {
-            "filter": "$hostgroup"
-          },
-          "host": {
-            "filter": "$ceph_host"
-          },
-          "mode": 5,
-          "options": {
-            "limit": 10,
-            "showAcknowledged": true,
-            "sortProblems": "lastchange"
-          },
-          "refId": "A",
-          "resultFormat": "table"
-        }
-      ],
-      "title": "Recent Cluster Errors / Alerts",
-      "type": "table"
-    },
-    {
-      "datasource": {
-        "type": "alexanderzobnin-zabbix-datasource",
-        "uid": "${DS_ZABBIX}"
-      },
-      "description": "PG-state counts by pool (summed). Percent column is relative to all visible series in this chart only — use the VALUE column for severity.",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            }
-          },
-          "decimals": 1,
-          "mappings": [],
-          "unit": "short"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Active"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#37872D",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Clean"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#37872D",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Peering"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FF9830",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Recovering"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FADE2A",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Backfilling"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#B877D9",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Undersized"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FF7383",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Scrubbing"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#8AB8FF",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Degraded"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#F2495C",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Inconsistent"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#C4162A",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Stale"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#8E8E8E",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Laggy"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FF9830",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Remapped"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#705DA0",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "gridPos": {
-        "h": 7,
-        "w": 8,
-        "x": 16,
-        "y": 1
-      },
-      "id": 12,
-      "options": {
-        "displayLabels": [],
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "showLegend": true,
-          "values": [
-            "value",
-            "percent"
-          ]
-        },
-        "pieType": "donut",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "single",
-          "sort": "none"
-        }
+        "showHeader": false
       },
       "pluginVersion": "12.1.1",
       "targets": [
@@ -1807,12 +1502,316 @@
             {
               "added": true,
               "def": {
+                "category": "Alias",
+                "defaultParams": [
+                  "/(.*)/",
+                  "$1"
+                ],
+                "name": "replaceAlias",
+                "params": [
+                  {
+                    "name": "regexp",
+                    "type": "string"
+                  },
+                  {
+                    "name": "newAlias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "/.*Health detail ([^(]+) \\(([^)]+)\\)/",
+                "$1 ($2)"
+              ],
+              "text": "replaceAlias(/(.*)/, $1)"
+            }
+          ],
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "item": {
+            "filter": "/Ceph: Health detail .*/"
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "macro": {
+            "filter": ""
+          },
+          "mode": 0,
+          "options": {
+            "count": false,
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useTrends": "default",
+            "useZabbixValueMapping": false
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "queryType": "0",
+          "refId": "A",
+          "resultFormat": "time_series",
+          "schema": 12,
+          "table": {
+            "skipEmptyValues": false
+          },
+          "tags": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "trigger": {
+            "filter": ""
+          }
+        }
+      ],
+      "title": "Active health checks",
+      "transformations": [
+        {
+          "id": "reduce",
+          "options": {
+            "includeTimeField": false,
+            "labelsToFields": false,
+            "mode": "seriesToRows",
+            "reducers": [
+              "lastNotNull"
+            ]
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "filters": [
+              {
+                "config": {
+                  "id": "greater",
+                  "options": {
+                    "value": 0
+                  }
+                },
+                "fieldName": "Last *"
+              }
+            ],
+            "match": "any",
+            "type": "include"
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "id": 12,
+      "type": "piechart",
+      "title": "PG States (Current)",
+      "description": "Approximates mutually exclusive PG buckets from overlapping ceph_pg_* Zabbix per-flag counters (subset subtraction anchored on PG total). Zero/null slices are hidden via filterByValue so the chart shows only non-empty states. Percentages are relative to visible slices only — use the VALUE column, not percent, for counts. Compare to `ceph pg stat`; bucket names differ from Ceph compound states.\n\nReferences:\n- Ceph PG states: https://docs.ceph.com/en/latest/rados/operations/pg-states/\n- Ceph mgr Prometheus: https://docs.ceph.com/en/latest/mgr/prometheus/\n- Zabbix template: Template App Ceph Tentacle by Prometheus endpoint (pool PG * items)\n- Details: docs/known-limitations.md §3, test/grafana/pg-states-pie-test.json",
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 16,
+        "y": 1
+      },
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "pluginVersion": "12.1.1",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0,
+          "unit": "short",
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "active+clean"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#37872D",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "active+remapped+backfill_wait"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FF9830",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "active+backfilling"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FADE2A",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "degraded"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#F2495C",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "inconsistent"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#C4162A",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "values": true,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "limit": 30
+        },
+        "pieType": "donut",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none",
+          "hideZeros": true
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "right",
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "displayLabels": []
+      },
+      "targets": [
+        {
+          "refId": "q0",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG total/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
                 "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
                 "defaultParams": [
                   "1m",
                   "avg"
                 ],
-                "name": "aggregateBy",
+                "name": "groupBy",
                 "params": [
                   {
                     "name": "interval",
@@ -1820,6 +1819,7 @@
                   },
                   {
                     "name": "function",
+                    "type": "string",
                     "options": [
                       "avg",
                       "min",
@@ -1829,16 +1829,135 @@
                       "median",
                       "first",
                       "last"
-                    ],
-                    "type": "string"
+                    ]
                   }
                 ]
               },
               "params": [
                 "$interval",
-                "sum"
+                "avg"
               ],
-              "text": "aggregateBy(1m, avg)"
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "PG total"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q1",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG active/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
             },
             {
               "added": true,
@@ -1858,957 +1977,81 @@
               ],
               "text": "setAlias()"
             }
-          ],
-          "group": {
-            "filter": "$hostgroup"
-          },
-          "hide": false,
-          "host": {
-            "filter": "$ceph_host"
-          },
-          "item": {
-            "filter": "/Pool .*: PG active/"
-          },
-          "itemTag": {
-            "filter": ""
-          },
-          "macro": {
-            "filter": ""
-          },
-          "options": {
-            "count": false,
-            "disableDataAlignment": false,
-            "showDisabledItems": false,
-            "skipEmptyValues": false,
-            "useTrends": "default",
-            "useZabbixValueMapping": false
-          },
-          "proxy": {
-            "filter": ""
-          },
-          "queryType": "0",
-          "refId": "active",
-          "resultFormat": "time_series",
-          "schema": 12,
-          "table": {
-            "skipEmptyValues": false
-          },
-          "tags": {
-            "filter": ""
-          },
-          "textFilter": "",
-          "trigger": {
-            "filter": ""
-          }
+          ]
         },
         {
-          "application": {
-            "filter": ""
-          },
-          "countTriggersBy": "",
+          "refId": "q2",
+          "schema": 12,
+          "queryType": "0",
           "datasource": {
             "type": "alexanderzobnin-zabbix-datasource",
             "uid": "${DS_ZABBIX}"
           },
-          "evaltype": "0",
-          "functions": [
-            {
-              "added": true,
-              "def": {
-                "category": "Aggregate",
-                "defaultParams": [
-                  "$interval",
-                  "avg"
-                ],
-                "name": "aggregateBy",
-                "params": [
-                  {
-                    "name": "interval",
-                    "type": "string"
-                  },
-                  {
-                    "name": "function",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "$interval",
-                "sum"
-              ],
-              "text": "aggregateBy($interval, sum)"
-            },
-            {
-              "added": true,
-              "def": {
-                "category": "Alias",
-                "defaultParams": [],
-                "name": "setAlias",
-                "params": [
-                  {
-                    "name": "alias",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "Peering"
-              ],
-              "text": "setAlias()"
-            }
-          ],
           "group": {
             "filter": "$hostgroup"
           },
-          "hide": false,
           "host": {
             "filter": "$ceph_host"
           },
-          "item": {
-            "filter": "/Pool .*: PG peering/"
+          "application": {
+            "filter": ""
           },
           "itemTag": {
             "filter": ""
           },
+          "item": {
+            "filter": "/Pool .*: PG clean/"
+          },
           "macro": {
             "filter": ""
           },
-          "options": {
-            "count": false,
-            "disableDataAlignment": false,
-            "showDisabledItems": false,
-            "skipEmptyValues": false,
-            "useTrends": "default",
-            "useZabbixValueMapping": false
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
           },
           "proxy": {
             "filter": ""
           },
-          "queryType": "0",
-          "refId": "peering",
-          "resultFormat": "time_series",
-          "schema": 12,
-          "table": {
-            "skipEmptyValues": false
-          },
-          "tags": {
-            "filter": ""
-          },
           "textFilter": "",
-          "trigger": {
-            "filter": ""
-          }
-        },
-        {
-          "application": {
-            "filter": ""
-          },
-          "countTriggersBy": "",
-          "datasource": {
-            "type": "alexanderzobnin-zabbix-datasource",
-            "uid": "${DS_ZABBIX}"
-          },
           "evaltype": "0",
-          "functions": [
-            {
-              "added": true,
-              "def": {
-                "category": "Aggregate",
-                "defaultParams": [
-                  "$interval",
-                  "avg"
-                ],
-                "name": "aggregateBy",
-                "params": [
-                  {
-                    "name": "interval",
-                    "type": "string"
-                  },
-                  {
-                    "name": "function",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "$interval",
-                "sum"
-              ],
-              "text": "aggregateBy($interval, sum)"
-            },
-            {
-              "added": true,
-              "def": {
-                "category": "Alias",
-                "defaultParams": [],
-                "name": "setAlias",
-                "params": [
-                  {
-                    "name": "alias",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "Recovering"
-              ],
-              "text": "setAlias()"
-            }
-          ],
-          "group": {
-            "filter": "$hostgroup"
-          },
           "hide": false,
-          "host": {
-            "filter": "$ceph_host"
-          },
-          "item": {
-            "filter": "/Pool .*: PG recovering/"
-          },
-          "itemTag": {
-            "filter": ""
-          },
-          "macro": {
-            "filter": ""
-          },
-          "options": {
-            "count": false,
-            "disableDataAlignment": false,
-            "showDisabledItems": false,
-            "skipEmptyValues": false,
-            "useTrends": "default",
-            "useZabbixValueMapping": false
-          },
-          "proxy": {
-            "filter": ""
-          },
-          "queryType": "0",
-          "refId": "recovering",
-          "resultFormat": "time_series",
-          "schema": 12,
-          "table": {
-            "skipEmptyValues": false
-          },
-          "tags": {
-            "filter": ""
-          },
-          "textFilter": "",
-          "trigger": {
-            "filter": ""
-          }
-        },
-        {
-          "application": {
-            "filter": ""
-          },
-          "countTriggersBy": "",
-          "datasource": {
-            "type": "alexanderzobnin-zabbix-datasource",
-            "uid": "${DS_ZABBIX}"
-          },
-          "evaltype": "0",
-          "functions": [
-            {
-              "added": true,
-              "def": {
-                "category": "Aggregate",
-                "defaultParams": [
-                  "$interval",
-                  "avg"
-                ],
-                "name": "aggregateBy",
-                "params": [
-                  {
-                    "name": "interval",
-                    "type": "string"
-                  },
-                  {
-                    "name": "function",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "$interval",
-                "sum"
-              ],
-              "text": "aggregateBy($interval, sum)"
-            },
-            {
-              "added": true,
-              "def": {
-                "category": "Alias",
-                "defaultParams": [],
-                "name": "setAlias",
-                "params": [
-                  {
-                    "name": "alias",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "Backfilling"
-              ],
-              "text": "setAlias()"
-            }
-          ],
-          "group": {
-            "filter": "$hostgroup"
-          },
-          "hide": false,
-          "host": {
-            "filter": "$ceph_host"
-          },
-          "item": {
-            "filter": "/Pool .*: PG backfilling/"
-          },
-          "itemTag": {
-            "filter": ""
-          },
-          "macro": {
-            "filter": ""
-          },
-          "options": {
-            "count": false,
-            "disableDataAlignment": false,
-            "showDisabledItems": false,
-            "skipEmptyValues": false,
-            "useTrends": "default",
-            "useZabbixValueMapping": false
-          },
-          "proxy": {
-            "filter": ""
-          },
-          "queryType": "0",
-          "refId": "backfilling",
-          "resultFormat": "time_series",
-          "schema": 12,
-          "table": {
-            "skipEmptyValues": false
-          },
-          "tags": {
-            "filter": ""
-          },
-          "textFilter": "",
-          "trigger": {
-            "filter": ""
-          }
-        },
-        {
-          "application": {
-            "filter": ""
-          },
-          "countTriggersBy": "",
-          "datasource": {
-            "type": "alexanderzobnin-zabbix-datasource",
-            "uid": "${DS_ZABBIX}"
-          },
-          "evaltype": "0",
-          "functions": [
-            {
-              "added": true,
-              "def": {
-                "category": "Aggregate",
-                "defaultParams": [
-                  "$interval",
-                  "avg"
-                ],
-                "name": "aggregateBy",
-                "params": [
-                  {
-                    "name": "interval",
-                    "type": "string"
-                  },
-                  {
-                    "name": "function",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "$interval",
-                "sum"
-              ],
-              "text": "aggregateBy($interval, sum)"
-            },
-            {
-              "added": true,
-              "def": {
-                "category": "Alias",
-                "defaultParams": [],
-                "name": "setAlias",
-                "params": [
-                  {
-                    "name": "alias",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "Undersized"
-              ],
-              "text": "setAlias()"
-            }
-          ],
-          "group": {
-            "filter": "$hostgroup"
-          },
-          "hide": false,
-          "host": {
-            "filter": "$ceph_host"
-          },
-          "item": {
-            "filter": "/Pool .*: PG undersized/"
-          },
-          "itemTag": {
-            "filter": ""
-          },
-          "macro": {
-            "filter": ""
-          },
-          "options": {
-            "count": false,
-            "disableDataAlignment": false,
-            "showDisabledItems": false,
-            "skipEmptyValues": false,
-            "useTrends": "default",
-            "useZabbixValueMapping": false
-          },
-          "proxy": {
-            "filter": ""
-          },
-          "queryType": "0",
-          "refId": "undersized",
-          "resultFormat": "time_series",
-          "schema": 12,
-          "table": {
-            "skipEmptyValues": false
-          },
-          "tags": {
-            "filter": ""
-          },
-          "textFilter": "",
-          "trigger": {
-            "filter": ""
-          }
-        },
-        {
-          "alias": "Scrubbing",
-          "application": {
-            "filter": ""
-          },
-          "countTriggersBy": "",
-          "datasource": {
-            "type": "alexanderzobnin-zabbix-datasource",
-            "uid": "${DS_ZABBIX}"
-          },
-          "evaltype": "0",
-          "functions": [
-            {
-              "added": true,
-              "def": {
-                "category": "Aggregate",
-                "defaultParams": [
-                  "$interval",
-                  "avg"
-                ],
-                "name": "aggregateBy",
-                "params": [
-                  {
-                    "name": "interval",
-                    "type": "string"
-                  },
-                  {
-                    "name": "function",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "$interval",
-                "sum"
-              ],
-              "text": "aggregateBy($interval, sum)"
-            },
-            {
-              "added": true,
-              "def": {
-                "category": "Alias",
-                "defaultParams": [],
-                "name": "setAlias",
-                "params": [
-                  {
-                    "name": "alias",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "Scrubbing"
-              ],
-              "text": "setAlias()"
-            }
-          ],
-          "group": {
-            "filter": "$hostgroup"
-          },
-          "hide": false,
-          "host": {
-            "filter": "$ceph_host"
-          },
-          "item": {
-            "filter": "/Pool .*: PG scrubbing/"
-          },
-          "itemTag": {
-            "filter": ""
-          },
-          "macro": {
-            "filter": ""
-          },
           "mode": 0,
-          "options": {
-            "count": false,
-            "disableDataAlignment": false,
-            "showDisabledItems": false,
-            "skipEmptyValues": false,
-            "useTrends": "default",
-            "useZabbixValueMapping": false
-          },
-          "proxy": {
-            "filter": ""
-          },
-          "queryType": "0",
-          "refId": "scrubbing",
           "resultFormat": "time_series",
-          "schema": 12,
           "table": {
             "skipEmptyValues": false
           },
-          "tags": {
-            "filter": ""
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
           },
-          "textFilter": "",
-          "trigger": {
-            "filter": ""
-          }
-        },
-        {
-          "alias": "_degraded",
-          "application": {
-            "filter": ""
-          },
-          "countTriggersBy": "",
-          "datasource": {
-            "type": "alexanderzobnin-zabbix-datasource",
-            "uid": "${DS_ZABBIX}"
-          },
-          "evaltype": "0",
           "functions": [
             {
               "added": true,
               "def": {
                 "category": "Aggregate",
-                "defaultParams": [
-                  "$interval",
-                  "avg"
-                ],
-                "name": "aggregateBy",
-                "params": [
-                  {
-                    "name": "interval",
-                    "type": "string"
-                  },
-                  {
-                    "name": "function",
-                    "type": "string"
-                  }
-                ]
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
               },
-              "params": [
-                "$interval",
-                "sum"
-              ],
-              "text": "aggregateBy($interval, sum)"
+              "params": [],
+              "text": "sumSeries()"
             },
             {
               "added": true,
               "def": {
-                "category": "Alias",
-                "defaultParams": [],
-                "name": "setAlias",
-                "params": [
-                  {
-                    "name": "alias",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "Degraded"
-              ],
-              "text": "setAlias()"
-            }
-          ],
-          "group": {
-            "filter": "$hostgroup"
-          },
-          "hide": false,
-          "host": {
-            "filter": "$ceph_host"
-          },
-          "item": {
-            "filter": "/Pool .*: PG degraded/"
-          },
-          "itemTag": {
-            "filter": ""
-          },
-          "macro": {
-            "filter": ""
-          },
-          "mode": 0,
-          "options": {
-            "count": false,
-            "disableDataAlignment": false,
-            "showDisabledItems": false,
-            "skipEmptyValues": false,
-            "useTrends": "default",
-            "useZabbixValueMapping": false
-          },
-          "proxy": {
-            "filter": ""
-          },
-          "queryType": "0",
-          "refId": "degraded",
-          "resultFormat": "time_series",
-          "schema": 12,
-          "table": {
-            "skipEmptyValues": false
-          },
-          "tags": {
-            "filter": ""
-          },
-          "textFilter": "",
-          "trigger": {
-            "filter": ""
-          }
-        },
-        {
-          "alias": "_inconsistent",
-          "application": {
-            "filter": ""
-          },
-          "countTriggersBy": "",
-          "datasource": {
-            "type": "alexanderzobnin-zabbix-datasource",
-            "uid": "${DS_ZABBIX}"
-          },
-          "evaltype": "0",
-          "functions": [
-            {
-              "added": true,
-              "def": {
-                "category": "Aggregate",
-                "defaultParams": [
-                  "$interval",
-                  "avg"
-                ],
-                "name": "aggregateBy",
-                "params": [
-                  {
-                    "name": "interval",
-                    "type": "string"
-                  },
-                  {
-                    "name": "function",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "$interval",
-                "sum"
-              ],
-              "text": "aggregateBy($interval, sum)"
-            },
-            {
-              "added": true,
-              "def": {
-                "category": "Alias",
-                "defaultParams": [],
-                "name": "setAlias",
-                "params": [
-                  {
-                    "name": "alias",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "Inconsistent"
-              ],
-              "text": "setAlias()"
-            }
-          ],
-          "group": {
-            "filter": "$hostgroup"
-          },
-          "hide": false,
-          "host": {
-            "filter": "$ceph_host"
-          },
-          "item": {
-            "filter": "/Pool .*: PG inconsistent/"
-          },
-          "itemTag": {
-            "filter": ""
-          },
-          "macro": {
-            "filter": ""
-          },
-          "mode": 0,
-          "options": {
-            "count": false,
-            "disableDataAlignment": false,
-            "showDisabledItems": false,
-            "skipEmptyValues": false,
-            "useTrends": "default",
-            "useZabbixValueMapping": false
-          },
-          "proxy": {
-            "filter": ""
-          },
-          "queryType": "0",
-          "refId": "inconsistent",
-          "resultFormat": "time_series",
-          "schema": 12,
-          "table": {
-            "skipEmptyValues": false
-          },
-          "tags": {
-            "filter": ""
-          },
-          "textFilter": "",
-          "trigger": {
-            "filter": ""
-          }
-        },
-        {
-          "application": {
-            "filter": ""
-          },
-          "countTriggersBy": "",
-          "datasource": {
-            "type": "alexanderzobnin-zabbix-datasource",
-            "uid": "${DS_ZABBIX}"
-          },
-          "evaltype": "0",
-          "functions": [
-            {
-              "added": true,
-              "def": {
-                "category": "Aggregate",
-                "defaultParams": [
-                  "$interval",
-                  "avg"
-                ],
-                "name": "aggregateBy",
-                "params": [
-                  {
-                    "name": "interval",
-                    "type": "string"
-                  },
-                  {
-                    "name": "function",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "$interval",
-                "sum"
-              ],
-              "text": "aggregateBy($interval, sum)"
-            },
-            {
-              "added": true,
-              "def": {
-                "category": "Alias",
-                "defaultParams": [],
-                "name": "setAlias",
-                "params": [
-                  {
-                    "name": "alias",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "Stale"
-              ],
-              "text": "setAlias()"
-            }
-          ],
-          "group": {
-            "filter": "$hostgroup"
-          },
-          "hide": false,
-          "host": {
-            "filter": "$ceph_host"
-          },
-          "item": {
-            "filter": "/Pool .*: PG stale/"
-          },
-          "itemTag": {
-            "filter": ""
-          },
-          "macro": {
-            "filter": ""
-          },
-          "options": {
-            "count": false,
-            "disableDataAlignment": false,
-            "showDisabledItems": false,
-            "skipEmptyValues": false,
-            "useTrends": "default",
-            "useZabbixValueMapping": false
-          },
-          "proxy": {
-            "filter": ""
-          },
-          "queryType": "0",
-          "refId": "stale",
-          "resultFormat": "time_series",
-          "schema": 12,
-          "table": {
-            "skipEmptyValues": false
-          },
-          "tags": {
-            "filter": ""
-          },
-          "textFilter": "",
-          "trigger": {
-            "filter": ""
-          }
-        },
-        {
-          "application": {
-            "filter": ""
-          },
-          "countTriggersBy": "",
-          "datasource": {
-            "type": "alexanderzobnin-zabbix-datasource",
-            "uid": "${DS_ZABBIX}"
-          },
-          "evaltype": "0",
-          "functions": [
-            {
-              "added": true,
-              "def": {
-                "category": "Aggregate",
-                "defaultParams": [
-                  "$interval",
-                  "avg"
-                ],
-                "name": "aggregateBy",
-                "params": [
-                  {
-                    "name": "interval",
-                    "type": "string"
-                  },
-                  {
-                    "name": "function",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "$interval",
-                "sum"
-              ],
-              "text": "aggregateBy($interval, sum)"
-            },
-            {
-              "added": true,
-              "def": {
-                "category": "Alias",
-                "defaultParams": [],
-                "name": "setAlias",
-                "params": [
-                  {
-                    "name": "alias",
-                    "type": "string"
-                  }
-                ]
-              },
-              "params": [
-                "Laggy"
-              ],
-              "text": "setAlias()"
-            }
-          ],
-          "group": {
-            "filter": "$hostgroup"
-          },
-          "hide": false,
-          "host": {
-            "filter": "$ceph_host"
-          },
-          "item": {
-            "filter": "/Pool .*: PG laggy/"
-          },
-          "itemTag": {
-            "filter": ""
-          },
-          "macro": {
-            "filter": ""
-          },
-          "options": {
-            "count": false,
-            "disableDataAlignment": false,
-            "showDisabledItems": false,
-            "skipEmptyValues": false,
-            "useTrends": "default",
-            "useZabbixValueMapping": false
-          },
-          "proxy": {
-            "filter": ""
-          },
-          "queryType": "0",
-          "refId": "laggy",
-          "resultFormat": "time_series",
-          "schema": 12,
-          "table": {
-            "skipEmptyValues": false
-          },
-          "tags": {
-            "filter": ""
-          },
-          "textFilter": "",
-          "trigger": {
-            "filter": ""
-          }
-        },
-        {
-          "application": {
-            "filter": ""
-          },
-          "countTriggersBy": "",
-          "datasource": {
-            "type": "alexanderzobnin-zabbix-datasource",
-            "uid": "${DS_ZABBIX}"
-          },
-          "evaltype": "0",
-          "functions": [
-            {
-              "added": true,
-              "def": {
-                "category": "Aggregate",
+                "category": "Transform",
                 "defaultParams": [
                   "1m",
                   "avg"
                 ],
-                "name": "aggregateBy",
+                "name": "groupBy",
                 "params": [
                   {
                     "name": "interval",
@@ -2816,6 +2059,7 @@
                   },
                   {
                     "name": "function",
+                    "type": "string",
                     "options": [
                       "avg",
                       "min",
@@ -2825,16 +2069,15 @@
                       "median",
                       "first",
                       "last"
-                    ],
-                    "type": "string"
+                    ]
                   }
                 ]
               },
               "params": [
                 "$interval",
-                "sum"
+                "avg"
               ],
-              "text": "aggregateBy(1m, avg)"
+              "text": "groupBy($interval, avg)"
             },
             {
               "added": true,
@@ -2854,52 +2097,2570 @@
               ],
               "text": "setAlias()"
             }
-          ],
+          ]
+        },
+        {
+          "refId": "q3",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
           "group": {
             "filter": "$hostgroup"
           },
-          "hide": false,
           "host": {
             "filter": "$ceph_host"
           },
-          "item": {
-            "filter": "/Pool .*: PG (clean)/"
+          "application": {
+            "filter": ""
           },
           "itemTag": {
             "filter": ""
           },
+          "item": {
+            "filter": "/Pool .*: PG peering/"
+          },
           "macro": {
             "filter": ""
           },
-          "options": {
-            "count": false,
-            "disableDataAlignment": false,
-            "showDisabledItems": false,
-            "skipEmptyValues": false,
-            "useTrends": "default",
-            "useZabbixValueMapping": false
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
           },
           "proxy": {
             "filter": ""
           },
-          "queryType": "0",
-          "refId": "Clean",
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
           "resultFormat": "time_series",
-          "schema": 12,
           "table": {
             "skipEmptyValues": false
           },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Peering"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q4",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG recovering/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
           "tags": {
             "filter": ""
           },
+          "proxy": {
+            "filter": ""
+          },
           "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Recovering"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q5",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG backfilling/"
+          },
+          "macro": {
+            "filter": ""
+          },
           "trigger": {
             "filter": ""
-          }
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Backfilling"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q6",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG backfill wait/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Backfill wait"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q7",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG remapped/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Remapped"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q8",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG undersized/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Undersized"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q9",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG degraded/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Degraded"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q10",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG scrubbing/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Scrubbing"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q11",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG deep/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Deep"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q12",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG snaptrim/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Snaptrim"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q13",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG snaptrim wait/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Snaptrim wait"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q14",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG incomplete/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Incomplete"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q15",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG creating/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Creating"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q16",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG down/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Down"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q17",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG stale/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Stale"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q18",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG laggy/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Laggy"
+              ],
+              "text": "setAlias()"
+            }
+          ]
+        },
+        {
+          "refId": "q19",
+          "schema": 12,
+          "queryType": "0",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "${DS_ZABBIX}"
+          },
+          "group": {
+            "filter": "$hostgroup"
+          },
+          "host": {
+            "filter": "$ceph_host"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "/Pool .*: PG inconsistent/"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          },
+          "countTriggersBy": "",
+          "tags": {
+            "filter": ""
+          },
+          "proxy": {
+            "filter": ""
+          },
+          "textFilter": "",
+          "evaltype": "0",
+          "hide": false,
+          "mode": 0,
+          "resultFormat": "time_series",
+          "table": {
+            "skipEmptyValues": false
+          },
+          "options": {
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "disableDataAlignment": false,
+            "useZabbixValueMapping": false,
+            "useTrends": "default",
+            "count": false
+          },
+          "functions": [
+            {
+              "added": true,
+              "def": {
+                "category": "Aggregate",
+                "defaultParams": [],
+                "name": "sumSeries",
+                "params": []
+              },
+              "params": [],
+              "text": "sumSeries()"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Transform",
+                "defaultParams": [
+                  "1m",
+                  "avg"
+                ],
+                "name": "groupBy",
+                "params": [
+                  {
+                    "name": "interval",
+                    "type": "string"
+                  },
+                  {
+                    "name": "function",
+                    "type": "string",
+                    "options": [
+                      "avg",
+                      "min",
+                      "max",
+                      "sum",
+                      "count",
+                      "median",
+                      "first",
+                      "last"
+                    ]
+                  }
+                ]
+              },
+              "params": [
+                "$interval",
+                "avg"
+              ],
+              "text": "groupBy($interval, avg)"
+            },
+            {
+              "added": true,
+              "def": {
+                "category": "Alias",
+                "defaultParams": [],
+                "name": "setAlias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ]
+              },
+              "params": [
+                "Inconsistent"
+              ],
+              "text": "setAlias()"
+            }
+          ]
         }
       ],
-      "title": "PG States (Current)",
-      "type": "piechart"
+      "transformations": [
+        {
+          "id": "reduce",
+          "options": {
+            "reducers": [
+              "lastNotNull"
+            ],
+            "labelsToFields": false,
+            "mode": "reduceFields",
+            "includeTimeField": false
+          }
+        },
+        {
+          "id": "concatenate",
+          "options": {
+            "frameNameMode": "field",
+            "frameNameLabel": "frame"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_light_scrub",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Scrubbing"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Deep"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_snaptrim_busy",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Snaptrim"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Snaptrim wait"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_snaptrim_wait",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Snaptrim wait"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Snaptrim"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_degraded_only",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Degraded"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Recovering"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_undersized_only",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Undersized"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Degraded"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_backfill_queued",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Backfill wait"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Backfilling"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_remapped_idle",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Remapped"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Backfill wait"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "alias": "_transit",
+            "reduce": {
+              "reducer": "sum",
+              "include": [
+                "Peering",
+                "Incomplete",
+                "Creating",
+                "Down"
+              ]
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_idle_step1",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Clean"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Remapped"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_idle_step2",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "_idle_step1"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "_backfill_queued"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_idle_step3",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "_idle_step2"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Backfilling"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_idle_step4",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "_idle_step3"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "_light_scrub"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_idle_step5",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "_idle_step4"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Deep"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_idle_step6",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "_idle_step5"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "_snaptrim_busy"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_idle_step7",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "_idle_step6"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "_snaptrim_wait"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_idle_step8",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "_idle_step7"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Recovering"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_active_clean",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "_idle_step8"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "_degraded_only"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "alias": "_assigned",
+            "reduce": {
+              "reducer": "sum",
+              "include": [
+                "_active_clean",
+                "_remapped_idle",
+                "_backfill_queued",
+                "Backfilling",
+                "Recovering",
+                "_degraded_only",
+                "_transit",
+                "_light_scrub",
+                "Deep",
+                "_snaptrim_busy",
+                "_snaptrim_wait",
+                "_undersized_only",
+                "Stale",
+                "Laggy",
+                "Inconsistent"
+              ]
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "_other",
+            "binary": {
+              "operator": "-",
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "PG total"
+                }
+              },
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "_assigned"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "filters": [
+              {
+                "fieldName": "/.*/",
+                "config": {
+                  "id": "lowerOrEqual",
+                  "options": {
+                    "value": 0
+                  }
+                }
+              },
+              {
+                "fieldName": "/.*/",
+                "config": {
+                  "id": "isNull",
+                  "options": {}
+                }
+              }
+            ],
+            "match": "any",
+            "type": "exclude"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "includeByName": {
+              "_active_clean": true,
+              "_remapped_idle": true,
+              "_backfill_queued": true,
+              "Backfilling": true,
+              "Recovering": true,
+              "_degraded_only": true,
+              "_transit": true,
+              "_light_scrub": true,
+              "Deep": true,
+              "_snaptrim_busy": true,
+              "_snaptrim_wait": true,
+              "_undersized_only": true,
+              "Stale": true,
+              "Laggy": true,
+              "Inconsistent": true,
+              "_other": true
+            },
+            "renameByName": {
+              "_active_clean": "active+clean",
+              "_remapped_idle": "active+remapped",
+              "_backfill_queued": "active+remapped+backfill_wait",
+              "Backfilling": "active+backfilling",
+              "Recovering": "recovering",
+              "_degraded_only": "degraded",
+              "_transit": "peering/transit",
+              "_light_scrub": "scrubbing",
+              "Deep": "deep scrub",
+              "_snaptrim_busy": "snaptrim",
+              "_snaptrim_wait": "snaptrim_wait",
+              "_undersized_only": "undersized",
+              "Stale": "stale",
+              "Laggy": "laggy",
+              "Inconsistent": "inconsistent",
+              "_other": "other"
+            },
+            "indexByName": {
+              "active+clean": 0,
+              "active+remapped": 1,
+              "active+remapped+backfill_wait": 2,
+              "active+backfilling": 3,
+              "recovering": 4,
+              "degraded": 5,
+              "peering/transit": 6,
+              "scrubbing": 7,
+              "deep scrub": 8,
+              "snaptrim": 9,
+              "snaptrim_wait": 10,
+              "undersized": 11,
+              "stale": 12,
+              "laggy": 13,
+              "inconsistent": 14,
+              "other": 15
+            }
+          }
+        }
+      ]
     },
     {
       "datasource": {
@@ -2963,7 +4724,7 @@
         "h": 6,
         "w": 24,
         "x": 0,
-        "y": 8
+        "y": 6
       },
       "id": 13,
       "options": {
@@ -3240,7 +5001,7 @@
         "h": 5,
         "w": 24,
         "x": 0,
-        "y": 14
+        "y": 12
       },
       "id": 14,
       "options": {
@@ -3519,7 +5280,7 @@
         "h": 5,
         "w": 24,
         "x": 0,
-        "y": 19
+        "y": 17
       },
       "id": 15,
       "options": {
@@ -3797,7 +5558,7 @@
         "h": 5,
         "w": 12,
         "x": 0,
-        "y": 24
+        "y": 22
       },
       "id": 22,
       "options": {
@@ -4829,7 +6590,7 @@
         "h": 5,
         "w": 12,
         "x": 12,
-        "y": 24
+        "y": 22
       },
       "id": 23,
       "options": {
@@ -5662,7 +7423,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 29
+        "y": 27
       },
       "id": 20,
       "options": {
@@ -6811,7 +8572,7 @@
         "h": 5,
         "w": 3,
         "x": 10,
-        "y": 3
+        "y": 1
       },
       "id": 112,
       "options": {
@@ -6957,7 +8718,7 @@
           "type": "alexanderzobnin-zabbix-datasource",
           "uid": "${DS_ZABBIX}"
         },
-        "label": "Ceph host",
+        "label": "Host",
         "name": "ceph_host",
         "query": "$hostgroup.*",
         "refresh": 1,
@@ -7009,9 +8770,9 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "Ceph Cluster Overview",
-  "uid": "ceph-zbx-perf-overview-v25",
-  "version": 20,
+  "title": "Ceph by Zabbix + Prometheus + Sender",
+  "uid": "ceph-by-zabbix-prometheus-sender",
+  "version": 1,
   "__inputs": [
     {
       "name": "DS_ZABBIX",
