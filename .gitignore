@@ -13,5 +13,10 @@
 __pycache__/
 *.pyc
 
+# Local test/support artifacts (not shipped)
+test/
+grafana/ceph-pg-states-dedup-test.json
+grafana/build-pg-dedup-test-dashboard.py
+
 # Raw dashboard captures (may contain site names); demo PNG is generated.
 screenshots/source/

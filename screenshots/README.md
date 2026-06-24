@@ -6,14 +6,7 @@ Demo and documentation captures for the Grafana dashboard and Zabbix UI.
 
 ![Ceph cluster overview demo](ceph-cluster-overview-demo.png)
 
-**File:** `ceph-cluster-overview-demo.png` — your capture from `screenshots/source/overview-full.png`, saved as PNG (no edits).
-
-**Regenerate** (source is gitignored):
-
-```bash
-# screenshots/source/overview-full.png
-python3 screenshots/build_demo_overview.py
-```
+**File:** `ceph-cluster-overview-demo.png` — full dashboard capture for README and docs.
 
 ## Optional captures
 

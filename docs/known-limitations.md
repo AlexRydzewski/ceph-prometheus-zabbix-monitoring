@@ -37,7 +37,7 @@ The overview dashboard (`grafana/ceph-cluster-overview.json`, panel 12) approxim
 
 **Decision:** keep this approximation for at-a-glance ops visibility; use `ceph pg stat` / `ceph pg dump` for authoritative grouping. Stat panels and Zabbix triggers on individual flags remain accurate for alerting.
 
-References: [Ceph PG states](https://docs.ceph.com/en/latest/rados/operations/pg-states/), `grafana/pg_states_panel.py`, `test/grafana/pg-states-pie-test.json`.
+References: [Ceph PG states](https://docs.ceph.com/en/latest/rados/operations/pg-states/).
 
 ---
 

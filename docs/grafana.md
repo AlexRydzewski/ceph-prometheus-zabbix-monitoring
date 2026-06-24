@@ -24,17 +24,6 @@ Built-in **Zabbix template dashboards** (simpler performance views, no PG pie ma
 2. **Dashboards → New → Import → Upload JSON file**
 3. Select your Zabbix datasource when prompted for `DS_ZABBIX`.
 
-To refresh the repo copy from a live Grafana export:
-
-```bash
-python3 grafana/sanitize-export.py /path/to/export.json
-python3 grafana/refresh-overview.py /path/to/export.json   # sanitize + PG panel + layout
-```
-
-`refresh-overview.py` replaces the PG States pie (panel 12) with the subtractive bucket model from `grafana/pg_states_panel.py`, drops the legacy "Recent Cluster Errors" panel, and applies the current overview row layout. Running it with no arguments re-applies the PG panel to the existing repo JSON.
-
-`sanitize-export.py` alone replaces site-specific datasource UIDs with `${DS_ZABBIX}`, clears hostgroup/host defaults, and restores `__inputs` / `__requires`.
-
 ---
 
 ## Dashboard scope
@@ -60,7 +49,6 @@ References:
 
 - [Ceph PG states](https://docs.ceph.com/en/latest/rados/operations/pg-states/) — official compound-state semantics
 - [Ceph mgr Prometheus](https://docs.ceph.com/en/latest/mgr/prometheus/) — metric source for template items
-- `grafana/pg_states_panel.py` — panel builder (shared with `test/grafana/pg-states-pie-test.json`)
 - `docs/known-limitations.md` §3 — why this cannot match Ceph CLI grouping exactly
 
 ---

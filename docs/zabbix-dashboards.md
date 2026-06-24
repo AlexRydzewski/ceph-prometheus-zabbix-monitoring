@@ -2,12 +2,6 @@
 
 Built-in **template dashboards** ship with the Ceph Zabbix templates. They mirror the Grafana performance views but use **direct item/graph wiring only** — no subtractive PG math or transform chains.
 
-Regenerate after editing dashboard logic:
-
-```bash
-python3 zabbix/apply_template_dashboards.py
-```
-
 ---
 
 ## Where to open them
@@ -58,5 +52,3 @@ Only OSDs reporting sender metrics show data (same as Grafana cache-tier rows).
 | Cache-tier OSD discovery | Cache tier ops/s, Cache tier latency |
 
 Template-level graph **Ceph: Cluster capacity** (used + total bytes) is exported at `zabbix_export.graphs` root (Zabbix 7.4 schema), not inside the template object. Template-level triggers likewise live under `zabbix_export.triggers`.
-
-`apply_template_dashboards.py` generates deterministic **UUIDv4** IDs (Zabbix rejects UUIDv5). After editing that script, re-run it only on a clean template export — it skips files that already contain the dashboard markers.
