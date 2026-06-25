@@ -14,11 +14,17 @@ zabbix_export:
       description: |
         Ceph monitoring via Ceph mgr Prometheus endpoint. Built for Ceph 19.2.x (Squid); omits metrics not exported by the Squid prometheus module. Uses HTTP agent master items and dependent Prometheus-pattern items/LLD.
 
+        Author: Alexander Rydzewski (https://github.com/AlexRydzewski)
+        Project: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring
+
         References:
         - PG state flags: https://docs.ceph.com/en/latest/rados/operations/pg-states/
         - mgr Prometheus: https://docs.ceph.com/en/latest/mgr/prometheus/
-        - Grafana: grafana/ceph-cluster-overview.json
-        - Zabbix dashboards: docs/zabbix-dashboards.md (health, pool/OSD performance)
+        - Installation: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/installation.md
+        - Zabbix dashboards: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/zabbix-dashboards.md
+        - Alerting: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/alerting.md
+        - Grafana dashboard: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/grafana/ceph-cluster-overview.json
+        - Grafana docs: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/grafana.md
       groups:
         - name: Templates/Applications
         - name: Templates/Cluster/Ceph

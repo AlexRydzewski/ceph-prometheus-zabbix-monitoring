@@ -12,14 +12,19 @@ zabbix_export:
       template: 'Template App Ceph Tentacle by Prometheus endpoint'
       name: 'Template App Ceph Tentacle by Prometheus endpoint'
       description: |
-        Ceph monitoring via Ceph mgr Prometheus endpoint. Uses one HTTP agent master item and dependent items/LLD. Built for Ceph 20.2.x Prometheus metrics.
-        Updated: item keys now use ceph20.* prefix to match Ceph 20/Tentacle and avoid collisions with Squid ceph19.* templates.
+        Ceph monitoring via Ceph mgr Prometheus endpoint. Uses HTTP agent master items and dependent Prometheus-pattern items/LLD. Built for Ceph 20.2.x (Tentacle); item keys use ceph20.* prefix to avoid collisions with Squid ceph19.* templates.
+
+        Author: Alexander Rydzewski (https://github.com/AlexRydzewski)
+        Project: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring
 
         References:
         - PG state flags: https://docs.ceph.com/en/latest/rados/operations/pg-states/
         - mgr Prometheus: https://docs.ceph.com/en/latest/mgr/prometheus/
-        - Grafana: grafana/ceph-cluster-overview.json
-        - Zabbix dashboards: docs/zabbix-dashboards.md (health, pool/OSD performance)
+        - Installation: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/installation.md
+        - Zabbix dashboards: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/zabbix-dashboards.md
+        - Alerting: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/alerting.md
+        - Grafana dashboard: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/grafana/ceph-cluster-overview.json
+        - Grafana docs: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/grafana.md
       groups:
         - name: Templates/Applications
         - name: Templates/Cluster/Ceph

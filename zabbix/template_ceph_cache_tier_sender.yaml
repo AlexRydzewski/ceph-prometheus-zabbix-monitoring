@@ -13,6 +13,17 @@ zabbix_export:
       name: 'Template App Ceph Cache Tier per OSD by sender'
       description: |
         Per-OSD Ceph local metrics via zabbix_sender, complementing the Prometheus-endpoint templates (which do not expose cache-tier internals or most per-OSD perf-dump counters).
+
+        Author: Alexander Rydzewski (https://github.com/AlexRydzewski)
+        Project: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring
+
+        References:
+        - Installation: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/installation.md
+        - Zabbix dashboards: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/zabbix-dashboards.md
+        - Alerting: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/alerting.md
+        - Known limitations: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/known-limitations.md
+        - mgr Prometheus: https://docs.ceph.com/en/latest/mgr/prometheus/
+
         ceph-osd-perf-zabbix --discovery sends the OSD list to BOTH discovery keys below every 10m, so either branch can be enabled independently without touching the script or its timers:
         - ceph.cache.local.discovery   -> "Ceph cache-tier local OSD
           discovery" rule (enabled by default). Cache-tier-only counters

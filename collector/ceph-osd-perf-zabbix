@@ -4,9 +4,13 @@
 # them to Zabbix with zabbix_sender. No sudo/UserParameter required.
 # Run as root from cron or systemd timer.
 #
-VERSION="2.0.1"
 # Author: Alexander Rydzewski <rydzewski.al@gmail.com>
+# Project: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring
+# Docs:    https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/installation.md
+#          https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/known-limitations.md
 # License: MIT — see the LICENSE file in this repository (SPDX-License-Identifier: MIT)
+#
+VERSION="2.0.1"
 
 SENDER="/usr/bin/zabbix_sender"
 CEPH="/usr/bin/ceph"
@@ -91,6 +95,10 @@ Zabbix keys (perf-pick, cache-tier only, per OSD):
   ${KEY_FLUSH_LAT}[<osd_id>]
   ${KEY_PROMOTE_LAT}[<osd_id>]
   ${KEY_READ_LAT}[<osd_id>]
+
+Project: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring
+Installation: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/installation.md
+Known limitations: https://github.com/AlexRydzewski/ceph-prometheus-zabbix-monitoring/blob/main/docs/known-limitations.md
 EOF
 }
 
